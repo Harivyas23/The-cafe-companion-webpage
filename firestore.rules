@@ -1,0 +1,259 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isValidCafeId(cafeId) {
+      return cafeId is string && cafeId.size() <= 32 && cafeId == 'kilpauk-roastery';
+    }
+    function isValidTableId(tableId) {
+      return tableId is int && tableId >= 1 && tableId <= 12;
+    }
+
+    // Entity Validation Blueprint: CrowdStatus
+    function isValidCrowdStatus(data) {
+      return data.keys().hasAll([
+          'cafeId', 'level', 'occupancyPct', 'estimatedWaitMins',
+          'openPlugPoints', 'totalPlugPoints', 'wifiMbps',
+          'noiseLevel', 'noiseDb', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cafeId', 'level', 'occupancyPct', 'estimatedWaitMins',
+          'openPlugPoints', 'totalPlugPoints', 'wifiMbps',
+          'noiseLevel', 'noiseDb', 'updatedAt'
+        ])
+        && isValidCafeId(data.cafeId)
+        && data.level is string && data.level.size() <= 10 && data.level in ['green', 'yellow', 'red']
+        && data.occupancyPct is number && data.occupancyPct >= 0 && data.occupancyPct <= 100
+        && data.estimatedWaitMins is number && data.estimatedWaitMins >= 0 && data.estimatedWaitMins <= 60
+        && data.openPlugPoints is number && data.openPlugPoints >= 0 && data.openPlugPoints <= 24
+        && data.totalPlugPoints is number && data.totalPlugPoints >= 1 && data.totalPlugPoints <= 24
+        && data.openPlugPoints <= data.totalPlugPoints
+        && data.wifiMbps is number && data.wifiMbps >= 0 && data.wifiMbps <= 1000
+        && data.noiseLevel is string && data.noiseLevel.size() <= 16 && data.noiseLevel in ['Quiet', 'Moderate', 'Lively']
+        && data.noiseDb is number && data.noiseDb >= 25 && data.noiseDb <= 110
+        && data.updatedAt is timestamp;
+    }
+
+    // Entity Validation Blueprint: CafeOrder
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'cafeId', 'tokenNumber', 'tableId', 'items', 'notes',
+          'subtotalInr', 'discountAppliedPct', 'voucherCode', 'totalInr',
+          'upiApp', 'paymentMethod', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cafeId', 'tokenNumber', 'tableId', 'items', 'notes',
+          'subtotalInr', 'discountAppliedPct', 'voucherCode', 'totalInr',
+          'upiApp', 'paymentMethod', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidCafeId(data.cafeId)
+        && data.tokenNumber is string && data.tokenNumber.size() >= 6 && data.tokenNumber.size() <= 12
+        && data.tokenNumber.matches('^KP-[0-9]{3,4}$')
+        && isValidTableId(data.tableId)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.notes is string && data.notes.size() <= 240
+        && data.subtotalInr is number && data.subtotalInr >= 50 && data.subtotalInr <= 50000
+        && data.discountAppliedPct is number && data.discountAppliedPct >= 0 && data.discountAppliedPct <= 50
+        && data.voucherCode is string && data.voucherCode.size() <= 32
+        && data.totalInr is number && data.totalInr >= 40 && data.totalInr <= 50000
+        && data.upiApp is string && data.upiApp.size() <= 32
+        && data.upiApp in ['GPay (Simulated)', 'PhonePe (Simulated)', 'BHIM UPI (Simulated)']
+        && data.paymentMethod is string && data.paymentMethod.size() <= 24 && data.paymentMethod == 'Simulated UPI'
+        && data.status is string && data.status.size() <= 16 && data.status in ['queued', 'brewing', 'ready']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Entity Validation Blueprint: DwellSession
+    function isValidDwellSession(data) {
+      return data.keys().hasAll([
+          'cafeId', 'tableId', 'startedAtMs', 'elapsedOverrideMins',
+          'status', 'voucherIssued', 'voucherRedeemed', 'voucherCode',
+          'waterRefillPrompted', 'waterRefillServed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cafeId', 'tableId', 'startedAtMs', 'elapsedOverrideMins',
+          'status', 'voucherIssued', 'voucherRedeemed', 'voucherCode',
+          'waterRefillPrompted', 'waterRefillServed', 'createdAt', 'updatedAt'
+        ])
+        && isValidCafeId(data.cafeId)
+        && isValidTableId(data.tableId)
+        && data.startedAtMs is number && data.startedAtMs > 0
+        && data.elapsedOverrideMins is number && data.elapsedOverrideMins >= 0 && data.elapsedOverrideMins <= 120
+        && data.status is string && data.status.size() <= 16 && data.status in ['active', 'nudged', 'completed']
+        && data.voucherIssued is bool
+        && data.voucherRedeemed is bool
+        && data.voucherCode is string && data.voucherCode.size() <= 32
+        && data.waterRefillPrompted is bool
+        && data.waterRefillServed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Entity Validation Blueprint: CafeReview
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'cafeId', 'author', 'rating', 'source', 'text',
+          'pillars', 'sentiment', 'recurringFlag', 'suggestedReply',
+          'publishedReply', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cafeId', 'author', 'rating', 'source', 'text',
+          'pillars', 'sentiment', 'recurringFlag', 'suggestedReply',
+          'publishedReply', 'createdAt', 'updatedAt'
+        ])
+        && isValidCafeId(data.cafeId)
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 64
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 32
+        && data.text is string && data.text.size() >= 5 && data.text.size() <= 1200
+        && data.pillars is list && data.pillars.size() <= 5
+        && (data.pillars.size() == 0 || data.pillars.hasOnly(['Coffee', 'Speed', 'Ambience', 'Amenities', 'Staff']))
+        && data.sentiment is string && data.sentiment.size() <= 16
+        && data.sentiment in ['pending', 'positive', 'mixed', 'negative']
+        && data.recurringFlag is string && data.recurringFlag.size() <= 160
+        && data.suggestedReply is string && data.suggestedReply.size() <= 1200
+        && data.publishedReply is string && data.publishedReply.size() <= 1200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection health check document (read-only single doc)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Live Crowd Radar (single document: current)
+    match /crowd_status/{statusId} {
+      allow get: if isValidId(statusId) && statusId == 'current';
+      allow list: if false;
+      allow create: if isValidId(statusId) && statusId == 'current'
+        && isValidCrowdStatus(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(statusId) && statusId == 'current'
+        && isValidCrowdStatus(incoming())
+        && incoming().cafeId == existing().cafeId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'level', 'occupancyPct', 'estimatedWaitMins', 'openPlugPoints',
+          'totalPlugPoints', 'wifiMbps', 'noiseLevel', 'noiseDb', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Live Table QR Orders (public patron create + barista KDS status transitions)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (resource == null || existing().cafeId == 'kilpauk-roastery');
+      allow list: if existing().cafeId == 'kilpauk-roastery';
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'queued'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && existing().status != 'ready'
+        && incoming().cafeId == existing().cafeId
+        && incoming().tokenNumber == existing().tokenNumber
+        && incoming().tableId == existing().tableId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Barista starts brewing
+          (existing().status == 'queued' && incoming().status == 'brewing'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action: Barista marks ready
+          (existing().status == 'brewing' && incoming().status == 'ready'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // 2-Hour Dwell Sessions (public table check-in + 85-min nudge & water refill)
+    match /dwell_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (resource == null || existing().cafeId == 'kilpauk-roastery');
+      allow list: if existing().cafeId == 'kilpauk-roastery';
+      allow create: if isValidId(sessionId)
+        && isValidDwellSession(incoming())
+        && incoming().status == 'active'
+        && incoming().voucherIssued == false
+        && incoming().voucherRedeemed == false
+        && incoming().waterRefillPrompted == false
+        && incoming().waterRefillServed == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sessionId)
+        && isValidDwellSession(incoming())
+        && existing().status != 'completed'
+        && incoming().cafeId == existing().cafeId
+        && incoming().tableId == existing().tableId
+        && incoming().startedAtMs == existing().startedAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Trigger 85-min nudge (automatic or Demo Fast-Forward)
+          (existing().status == 'active' && incoming().status == 'nudged'
+            && incoming().voucherIssued == true
+            && incoming().waterRefillPrompted == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'elapsedOverrideMins', 'status', 'voucherIssued', 'voucherCode', 'waterRefillPrompted', 'updatedAt'
+            ])) ||
+          // Action: Barista serves complimentary water refill
+          (existing().waterRefillPrompted == true && incoming().waterRefillServed == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['waterRefillServed', 'updatedAt'])) ||
+          // Action: Patron redeems 20% Second Sip voucher on next order
+          (existing().voucherIssued == true && incoming().voucherRedeemed == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['voucherRedeemed', 'updatedAt'])) ||
+          // Action: Patron checks out / ends dwell session
+          (incoming().status == 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // Reviews & Manager Review Copilot
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (resource == null || existing().cafeId == 'kilpauk-roastery');
+      allow list: if existing().cafeId == 'kilpauk-roastery';
+      allow create: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().cafeId == existing().cafeId
+        && incoming().author == existing().author
+        && incoming().rating == existing().rating
+        && incoming().text == existing().text
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Save AI 5-pillar categorization & drafted reply
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'pillars', 'sentiment', 'recurringFlag', 'suggestedReply', 'updatedAt'
+          ])) ||
+          // Action: Manager publishes confirmed reply
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'publishedReply', 'updatedAt'
+          ]))
+        );
+      allow delete: if false;
+    }
+  }
+}

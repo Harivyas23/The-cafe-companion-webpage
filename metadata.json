@@ -1,0 +1,6 @@
+{
+  "name": "The Cafe Companion",
+  "description": "Cloud-native specialty cafe companion and operations platform for Kilpauk Roastery, Chennai — Skip-the-Queue Table QR ordering, Live Crowd & Plug-Point Radar, 2-Hour Dwell-Time companion, Barista KDS, and Dual Gemini 2.5 Flash AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

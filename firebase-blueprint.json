@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "CrowdStatus": {
+      "title": "CrowdStatus",
+      "description": "Live occupancy, wait time, plug-point availability, Wi-Fi speed, and ambient noise at Kilpauk Roastery.",
+      "type": "object",
+      "properties": {
+        "cafeId": {
+          "type": "string",
+          "enum": ["kilpauk-roastery"],
+          "maxLength": 32
+        },
+        "level": {
+          "type": "string",
+          "enum": ["green", "yellow", "red"],
+          "maxLength": 10
+        },
+        "occupancyPct": {
+          "type": "number",
+          "description": "Percentage of seats occupied (0-100)."
+        },
+        "estimatedWaitMins": {
+          "type": "number",
+          "description": "Estimated queue wait time in minutes (0-60)."
+        },
+        "openPlugPoints": {
+          "type": "number",
+          "description": "Number of open power outlets (0-24)."
+        },
+        "totalPlugPoints": {
+          "type": "number",
+          "description": "Total power outlets in the cafe (1-24)."
+        },
+        "wifiMbps": {
+          "type": "number",
+          "description": "Measured Wi-Fi throughput in Mbps."
+        },
+        "noiseLevel": {
+          "type": "string",
+          "enum": ["Quiet", "Moderate", "Lively"],
+          "maxLength": 16
+        },
+        "noiseDb": {
+          "type": "number",
+          "description": "Ambient sound level in decibels."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cafeId",
+        "level",
+        "occupancyPct",
+        "estimatedWaitMins",
+        "openPlugPoints",
+        "totalPlugPoints",
+        "wifiMbps",
+        "noiseLevel",
+        "noiseDb",
+        "updatedAt"
+      ]
+    },
+    "CafeOrder": {
+      "title": "CafeOrder",
+      "description": "Table QR order submitted via Simulated UPI Checkout for live Barista KDS fulfillment.",
+      "type": "object",
+      "properties": {
+        "cafeId": {
+          "type": "string",
+          "enum": ["kilpauk-roastery"],
+          "maxLength": 32
+        },
+        "tokenNumber": {
+          "type": "string",
+          "pattern": "^KP-[0-9]{3,4}$",
+          "maxLength": 12
+        },
+        "tableId": {
+          "type": "number",
+          "description": "Table number between 1 and 12."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (1-20) of customized order line items."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "subtotalInr": {
+          "type": "number"
+        },
+        "discountAppliedPct": {
+          "type": "number"
+        },
+        "voucherCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "totalInr": {
+          "type": "number"
+        },
+        "upiApp": {
+          "type": "string",
+          "enum": ["GPay (Simulated)", "PhonePe (Simulated)", "BHIM UPI (Simulated)"],
+          "maxLength": 32
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Simulated UPI"],
+          "maxLength": 24
+        },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "brewing", "ready"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cafeId",
+        "tokenNumber",
+        "tableId",
+        "items",
+        "notes",
+        "subtotalInr",
+        "discountAppliedPct",
+        "voucherCode",
+        "totalInr",
+        "upiApp",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DwellSession": {
+      "title": "DwellSession",
+      "description": "Gentle 2-hour focus and dwell-time table session with 85-min Second Sip voucher and water refill prompt.",
+      "type": "object",
+      "properties": {
+        "cafeId": {
+          "type": "string",
+          "enum": ["kilpauk-roastery"],
+          "maxLength": 32
+        },
+        "tableId": {
+          "type": "number",
+          "description": "Table number between 1 and 12."
+        },
+        "startedAtMs": {
+          "type": "number"
+        },
+        "elapsedOverrideMins": {
+          "type": "number",
+          "description": "Demo fast-forward override in minutes (0-120)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "nudged", "completed"],
+          "maxLength": 16
+        },
+        "voucherIssued": {
+          "type": "boolean"
+        },
+        "voucherRedeemed": {
+          "type": "boolean"
+        },
+        "voucherCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "waterRefillPrompted": {
+          "type": "boolean"
+        },
+        "waterRefillServed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cafeId",
+        "tableId",
+        "startedAtMs",
+        "elapsedOverrideMins",
+        "status",
+        "voucherIssued",
+        "voucherRedeemed",
+        "voucherCode",
+        "waterRefillPrompted",
+        "waterRefillServed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CafeReview": {
+      "title": "CafeReview",
+      "description": "Customer review analyzed by Manager Review Copilot across 5 store pillars.",
+      "type": "object",
+      "properties": {
+        "cafeId": {
+          "type": "string",
+          "enum": ["kilpauk-roastery"],
+          "maxLength": 32
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "rating": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "pillars": {
+          "type": "array",
+          "description": "Bounded list (0-5) of matched store pillars."
+        },
+        "sentiment": {
+          "type": "string",
+          "enum": ["pending", "positive", "mixed", "negative"],
+          "maxLength": 16
+        },
+        "recurringFlag": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "suggestedReply": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "publishedReply": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cafeId",
+        "author",
+        "rating",
+        "source",
+        "text",
+        "pillars",
+        "sentiment",
+        "recurringFlag",
+        "suggestedReply",
+        "publishedReply",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/crowd_status/{statusId}": {
+      "schema": { "$ref": "#/entities/CrowdStatus" },
+      "description": "Single live crowd radar document (statusId == 'current')."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CafeOrder" },
+      "description": "Live table QR orders synced between Patron phones and Barista KDS."
+    },
+    "/dwell_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/DwellSession" },
+      "description": "Active 2-hour table dwell sessions with 85-minute refill nudges."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CafeReview" },
+      "description": "Customer reviews and Manager Review Copilot drafts/replies."
+    }
+  }
+}

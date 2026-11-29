@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-crema: #FBF8F3;
+  --color-linen: #F4EFE6;
+  --color-espresso: #1F1814;
+  --color-roast: #4B3B32;
+  --color-muted: #6A5B50;
+  --color-copper: #B85D32;
+  --color-copper-dark: #9A4A24;
+  --color-hairline: #E6DDD0;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #FBF8F3;
+    color: #1F1814;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Hide scrollbars cleanly for horizontal category rails on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
